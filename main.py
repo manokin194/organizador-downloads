@@ -1,5 +1,6 @@
 import os
 import shutil
+import argparse
 from pathlib import Path
 
 PASTA_DOWNLOADS = Path.home() / "Downloads"
@@ -14,8 +15,12 @@ PASTAS = {
     "Programação": [".py", ".js", ".html", ".css", ".json", ".ipynb"]
 }
 
-def organizar():
-    print(f"🔍 Analisando a pasta: {PASTA_DOWNLOADS}\n")
+def organizar(dry_run=False):
+    if dry_run:
+        print("🔍 MODO SIMULAÇÃO - Nenhum arquivo será movido\n")
+    else:
+        print(f"🔍 Analisando a pasta: {PASTA_DOWNLOADS}\n")
+    
     arquivos_movidos = 0
     
     for arquivo in PASTA_DOWNLOADS.iterdir():
@@ -28,28 +33,42 @@ def organizar():
         for pasta, extensoes in PASTAS.items():
             if extensao in extensoes:
                 pasta_destino = PASTA_DOWNLOADS / pasta
-                pasta_destino.mkdir(exist_ok=True)
                 
-                try:
-                    shutil.move(str(arquivo), str(pasta_destino))
-                    print(f"✅ {arquivo.name} -> {pasta}/")
-                    arquivos_movidos += 1
-                    movido = True
-                    break
-                except Exception as e:
-                    print(f"❌ Erro ao mover {arquivo.name}: {e}")
+                if dry_run:
+                    print(f"📝 Moveria: {arquivo.name} -> {pasta}/")
+                else:
+                    pasta_destino.mkdir(exist_ok=True)
+                    try:
+                        shutil.move(str(arquivo), str(pasta_destino))
+                        print(f"✅ {arquivo.name} -> {pasta}/")
+                    except Exception as e:
+                        print(f"❌ Erro ao mover {arquivo.name}: {e}")
+                
+                arquivos_movidos += 1
+                movido = True
+                break
 
         if not movido:
             pasta_outros = PASTA_DOWNLOADS / "Outros"
-            pasta_outros.mkdir(exist_ok=True)
-            try:
-                shutil.move(str(arquivo), str(pasta_outros))
-                print(f"✅ {arquivo.name} -> Outros/")
-                arquivos_movidos += 1
-            except Exception as e:
-                print(f"❌ Erro ao mover {arquivo.name}: {e}")
+            if dry_run:
+                print(f"📝 Moveria: {arquivo.name} -> Outros/")
+            else:
+                pasta_outros.mkdir(exist_ok=True)
+                try:
+                    shutil.move(str(arquivo), str(pasta_outros))
+                    print(f"✅ {arquivo.name} -> Outros/")
+                except Exception as e:
+                    print(f"❌ Erro ao mover {arquivo.name}: {e}")
+            arquivos_movidos += 1
 
-    print(f"\n🎉 Pronto! {arquivos_movidos} arquivos organizados.")
+    if dry_run:
+        print(f"\n📊 Simulação completa! {arquivos_movidos} arquivos seriam organizados.")
+    else:
+        print(f"\n🎉 Pronto! {arquivos_movidos} arquivos organizados.")
 
 if __name__ == "__main__":
-    organizar()
+    parser = argparse.ArgumentParser(description="Organiza a pasta Downloads por tipo de arquivo")
+    parser.add_argument("--dry-run", action="store_true", help="Simula sem mover os arquivos")
+    args = parser.parse_args()
+    
+    organizar(dry_run=args.dry_run)
